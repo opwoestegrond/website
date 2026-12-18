@@ -193,6 +193,15 @@ $("gemeente-form").addEventListener("submit", (e) => {
   wissel("spel-scherm");
 });
 
+// Opnieuw beginnen (alleen tijdens het spel): terug naar de gemeentekeuze.
+$("opnieuw-knop").addEventListener("click", () => {
+  spel = null;
+  select.value = "";
+  startKnop.disabled = true;
+  wissel("start-scherm");
+  select.focus();
+});
+
 // Al gespeeld? Dan meteen het bewaarde overzicht tonen.
 try {
   const bewaard = JSON.parse(localStorage.getItem(GESPEELD_SLEUTEL));
