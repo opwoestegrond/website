@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Minigame</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game">
+    <!-- Startscherm: speler kiest gemeente -->
+    <section id="start-scherm" class="scherm">
+      <h1>Minigame</h1>
+      <form id="gemeente-form">
+        <label for="gemeente">In welke gemeente woon je?</label>
+        <select id="gemeente" name="gemeente" required>
+          <option value="" disabled selected>Kies je gemeente</option>
+        </select>
+        <button type="submit" id="start-knop" disabled>Start</button>
+      </form>
+    </section>
+
+    <!-- Spelscherm: hier komt de minigame zelf -->
+    <section id="spel-scherm" class="scherm" hidden>
+      <p id="welkom"></p>
+      <!-- TODO: minigame -->
+    </section>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
