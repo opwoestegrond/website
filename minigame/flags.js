@@ -1,18 +1,60 @@
-// Lijst met vlaggen voor het toernooi.
-// Elke vlag heeft een naam en een afbeelding (pad naar een bestand in deze map).
-// TIJDELIJK: voorbeeldvlaggen, worden vervangen door de echte bestanden.
-const VLAGGEN = (() => {
-  const kleuren = [
-    ["#c8102e", "#ffffff", "#1d4f91"], ["#2f6b3a", "#f2c200", "#c8102e"],
-    ["#000000", "#d4001a", "#f2c200"], ["#1d4f91", "#ffffff", "#1d4f91"],
-    ["#f28c28", "#ffffff", "#2f6b3a"], ["#6a1b9a", "#f2c200", "#6a1b9a"],
-    ["#00838f", "#ffffff", "#c8102e"], ["#5d4037", "#ffe0b2", "#2e7d32"],
-    ["#ad1457", "#ffffff", "#ad1457"], ["#37474f", "#ffeb3b", "#37474f"],
-  ];
-  return kleuren.map(([a, b, c], i) => {
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 200">` +
-      `<rect width="300" height="67" fill="${a}"/><rect y="67" width="300" height="66" fill="${b}"/>` +
-      `<rect y="133" width="300" height="67" fill="${c}"/></svg>`;
-    return { naam: `Voorbeeldvlag ${i + 1}`, afbeelding: "data:image/svg+xml," + encodeURIComponent(svg) };
-  });
-})();
+// Vlaggen van de Noord-Brabantse gemeenten voor het toernooi.
+// Elke vlag heeft een naam en een afbeelding in de map vlaggen/.
+const VLAGGEN = [
+  { naam: "Alphen-Chaam", afbeelding: "vlaggen/alphen-chaam.webp" },
+  { naam: "Altena", afbeelding: "vlaggen/altena.webp" },
+  { naam: "Asten", afbeelding: "vlaggen/asten.webp" },
+  { naam: "Baarle-Nassau", afbeelding: "vlaggen/baarle-nassau.webp" },
+  { naam: "Bergeijk", afbeelding: "vlaggen/bergeijk.webp" },
+  { naam: "Bergen op Zoom", afbeelding: "vlaggen/bergen-op-zoom.webp" },
+  { naam: "Bernheze", afbeelding: "vlaggen/bernheze.webp" },
+  { naam: "Best", afbeelding: "vlaggen/best.webp" },
+  { naam: "Bladel", afbeelding: "vlaggen/bladel.webp" },
+  { naam: "Boekel", afbeelding: "vlaggen/boekel.webp" },
+  { naam: "Boxtel", afbeelding: "vlaggen/boxtel.webp" },
+  { naam: "Breda", afbeelding: "vlaggen/breda.webp" },
+  { naam: "Cranendonck", afbeelding: "vlaggen/cranendonck.webp" },
+  { naam: "Deurne", afbeelding: "vlaggen/deurne.webp" },
+  { naam: "Dongen", afbeelding: "vlaggen/dongen.webp" },
+  { naam: "Drimmelen", afbeelding: "vlaggen/drimmelen.webp" },
+  { naam: "Eersel", afbeelding: "vlaggen/eersel.webp" },
+  { naam: "Eindhoven", afbeelding: "vlaggen/eindhoven.webp" },
+  { naam: "Etten-Leur", afbeelding: "vlaggen/etten-leur.webp" },
+  { naam: "Geertruidenberg", afbeelding: "vlaggen/geertruidenberg.webp" },
+  { naam: "Geldrop-Mierlo", afbeelding: "vlaggen/geldrop-mierlo.webp" },
+  { naam: "Gemert-Bakel", afbeelding: "vlaggen/gemert-bakel.webp" },
+  { naam: "Gilze en Rijen", afbeelding: "vlaggen/gilze-en-rijen.webp" },
+  { naam: "Goirle", afbeelding: "vlaggen/goirle.webp" },
+  { naam: "Halderberge", afbeelding: "vlaggen/halderberge.webp" },
+  { naam: "Heeze-Leende", afbeelding: "vlaggen/heeze-leende.webp" },
+  { naam: "Helmond", afbeelding: "vlaggen/helmond.webp" },
+  { naam: "Heusden", afbeelding: "vlaggen/heusden.webp" },
+  { naam: "Hilvarenbeek", afbeelding: "vlaggen/hilvarenbeek.webp" },
+  { naam: "Laarbeek", afbeelding: "vlaggen/laarbeek.webp" },
+  { naam: "Land van Cuijk", afbeelding: "vlaggen/land-van-cuijk.webp" },
+  { naam: "Loon op Zand", afbeelding: "vlaggen/loon-op-zand.webp" },
+  { naam: "Maashorst", afbeelding: "vlaggen/maashorst.webp" },
+  { naam: "Meierijstad", afbeelding: "vlaggen/meierijstad.webp" },
+  { naam: "Moerdijk", afbeelding: "vlaggen/moerdijk.webp" },
+  { naam: "Nuenen, Gerwen en Nederwetten", afbeelding: "vlaggen/nuenen-gerwen-en-nederwetten.webp" },
+  { naam: "Oirschot", afbeelding: "vlaggen/oirschot.webp" },
+  { naam: "Oisterwijk", afbeelding: "vlaggen/oisterwijk.webp" },
+  { naam: "Oosterhout", afbeelding: "vlaggen/oosterhout.webp" },
+  { naam: "Oss", afbeelding: "vlaggen/oss.webp" },
+  { naam: "Reusel-De Mierden", afbeelding: "vlaggen/reusel-de-mierden.webp" },
+  { naam: "Roosendaal", afbeelding: "vlaggen/roosendaal.webp" },
+  { naam: "Rucphen", afbeelding: "vlaggen/rucphen.webp" },
+  { naam: "'s-Hertogenbosch", afbeelding: "vlaggen/s-hertogenbosch.webp" },
+  { naam: "Sint-Michielsgestel", afbeelding: "vlaggen/sint-michielsgestel.webp" },
+  { naam: "Someren", afbeelding: "vlaggen/someren.webp" },
+  { naam: "Son en Breugel", afbeelding: "vlaggen/son-en-breugel.webp" },
+  { naam: "Steenbergen", afbeelding: "vlaggen/steenbergen.webp" },
+  { naam: "Tilburg", afbeelding: "vlaggen/tilburg.webp" },
+  { naam: "Valkenswaard", afbeelding: "vlaggen/valkenswaard.webp" },
+  { naam: "Veldhoven", afbeelding: "vlaggen/veldhoven.webp" },
+  { naam: "Vught", afbeelding: "vlaggen/vught.webp" },
+  { naam: "Waalre", afbeelding: "vlaggen/waalre.webp" },
+  { naam: "Waalwijk", afbeelding: "vlaggen/waalwijk.webp" },
+  { naam: "Woensdrecht", afbeelding: "vlaggen/woensdrecht.webp" },
+  { naam: "Zundert", afbeelding: "vlaggen/zundert.webp" },
+];
