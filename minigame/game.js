@@ -16,34 +16,153 @@ const GEMEENTEN = [
 
 const NIET_BRABANT = "niet-brabant";
 
-const select = document.getElementById("gemeente");
-const startKnop = document.getElementById("start-knop");
-const form = document.getElementById("gemeente-form");
+const $ = (id) => document.getElementById(id);
+const select = $("gemeente");
+const startKnop = $("start-knop");
+const keuzeKnoppen = [$("keuze-0"), $("keuze-1")];
 
-// Dropdown vullen
-for (const naam of GEMEENTEN) {
-  select.add(new Option(naam, naam));
-}
+// ---------- Dropdown vullen ----------
+for (const naam of GEMEENTEN) select.add(new Option(naam, naam));
 const scheiding = new Option("──────────", "");
 scheiding.disabled = true;
 select.add(scheiding);
 select.add(new Option("Ik woon niet in Brabant", NIET_BRABANT));
 
-select.addEventListener("change", () => {
-  startKnop.disabled = !select.value;
+select.addEventListener("change", () => { startKnop.disabled = !select.value; });
+
+// ---------- Toernooi (afvalsysteem) ----------
+// Elke ronde worden de overgebleven vlaggen willekeurig in tweetallen gezet.
+// De winnaar van elk duel gaat door. Bij een oneven aantal krijgt één vlag
+// een vrije doorgang. Vlaggen die in dezelfde ronde afvallen delen hun plaats.
+
+let spel = null;
+
+function schud(lijst) {
+  const a = [...lijst];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Totaal aantal keuzes in een afvaltoernooi = aantal vlaggen - 1
+function startSpel(gemeente) {
+  spel = {
+    gemeente,
+    ronde: 0,
+    totaalKeuzes: VLAGGEN.length - 1,
+    gedaan: 0,
+    afgevallen: [], // per ronde: lijst met vlag-indexen die in die ronde verloren
+  };
+  nieuweRonde([...VLAGGEN.keys()]);
+}
+
+function nieuweRonde(deelnemers) {
+  if (deelnemers.length === 1) return toonUitslag(deelnemers[0]);
+
+  spel.ronde++;
+  const geschud = schud(deelnemers);
+  spel.duels = [];
+  spel.doorgaan = [];
+  if (geschud.length % 2 === 1) spel.doorgaan.push(geschud.pop()); // vrije doorgang
+  for (let i = 0; i < geschud.length; i += 2) spel.duels.push([geschud[i], geschud[i + 1]]);
+  spel.duelNr = 0;
+  spel.inRonde = deelnemers.length;
+  spel.afgevallen.push([]);
+  toonDuel();
+}
+
+function rondeNaam(deelnemers) {
+  if (deelnemers === 2) return "Finale";
+  if (deelnemers <= 4) return "Halve finale";
+  if (deelnemers <= 8) return "Kwartfinale";
+  return `Ronde ${spel.ronde}`;
+}
+
+function toonDuel() {
+  const duel = spel.duels[spel.duelNr];
+  $("ronde-info").textContent =
+    `${rondeNaam(spel.inRonde)} · keuze ${spel.duelNr + 1} van ${spel.duels.length}`;
+  $("voortgang-balk").style.width = `${(spel.gedaan / spel.totaalKeuzes) * 100}%`;
+
+  duel.forEach((vlagIndex, i) => {
+    const vlag = VLAGGEN[vlagIndex];
+    const knop = keuzeKnoppen[i];
+    knop.querySelector("img").src = vlag.afbeelding;
+    knop.querySelector("span").textContent = vlag.naam;
+    knop.setAttribute("aria-label", `Kies ${vlag.naam}`);
+  });
+}
+
+function kies(i) {
+  const duel = spel.duels[spel.duelNr];
+  spel.doorgaan.push(duel[i]);
+  spel.afgevallen[spel.afgevallen.length - 1].push(duel[1 - i]);
+  spel.gedaan++;
+  spel.duelNr++;
+  if (spel.duelNr < spel.duels.length) {
+    toonDuel();
+  } else {
+    nieuweRonde(spel.doorgaan);
+  }
+}
+
+keuzeKnoppen.forEach((knop, i) => knop.addEventListener("click", () => kies(i)));
+
+// Pijltjestoetsen: links = linkervlag, rechts = rechtervlag
+document.addEventListener("keydown", (e) => {
+  if ($("spel-scherm").hidden) return;
+  if (e.key === "ArrowLeft") kies(0);
+  if (e.key === "ArrowRight") kies(1);
 });
 
-form.addEventListener("submit", (e) => {
+// ---------- Uitslag ----------
+function toonUitslag(winnaar) {
+  // Plaats 1 = winnaar; daarna de groepen in omgekeerde volgorde van afvallen.
+  const groepen = [[winnaar], ...[...spel.afgevallen].reverse()];
+  spel.uitslag = [];
+  let plaats = 1;
+  for (const groep of groepen) {
+    const label = groep.length === 1 ? `${plaats}` : `${plaats}–${plaats + groep.length - 1}`;
+    for (const v of groep) spel.uitslag.push({ plaats: label, vlag: VLAGGEN[v] });
+    plaats += groep.length;
+  }
+
+  const lijst = $("ranglijst");
+  lijst.replaceChildren(...spel.uitslag.map(({ plaats, vlag }) => {
+    const li = document.createElement("li");
+    const p = document.createElement("span");
+    p.className = "plaats";
+    p.textContent = plaats;
+    const img = document.createElement("img");
+    img.src = vlag.afbeelding;
+    img.alt = "";
+    const naam = document.createElement("span");
+    naam.textContent = vlag.naam;
+    li.append(p, img, naam);
+    return li;
+  }));
+
+  $("uitslag-gemeente").textContent =
+    spel.gemeente === NIET_BRABANT ? "Je woont niet in Brabant." : `Gemeente: ${spel.gemeente}`;
+  wissel("uitslag-scherm");
+}
+
+// ---------- Schermen ----------
+function wissel(id) {
+  for (const s of document.querySelectorAll(".scherm")) s.hidden = s.id !== id;
+}
+
+$("gemeente-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const gemeente = select.value;
-  if (!gemeente) return;
+  if (!select.value) return;
+  startSpel(select.value);
+  wissel("spel-scherm");
+});
 
-  document.getElementById("start-scherm").hidden = true;
-  document.getElementById("spel-scherm").hidden = false;
-  document.getElementById("welkom").textContent =
-    gemeente === NIET_BRABANT
-      ? "Welkom! Je woont niet in Brabant."
-      : `Welkom, speler uit ${gemeente}!`;
-
-  // TODO: minigame starten met de gekozen gemeente
+$("opnieuw-knop").addEventListener("click", () => {
+  select.value = "";
+  startKnop.disabled = true;
+  wissel("start-scherm");
 });

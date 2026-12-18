@@ -1,4 +1,4 @@
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
 
 body {
   margin: 0;
@@ -11,17 +11,17 @@ body {
 }
 
 .game {
-  width: min(100% - 2rem, 28rem);
+  width: min(100% - 2rem, 44rem);
   background: #fff;
   border-radius: 12px;
-  padding: 2rem;
+  padding: clamp(1.25rem, 4vw, 2rem);
   box-shadow: 0 4px 20px rgb(0 0 0 / 0.08);
 }
 
-h1 { margin-top: 0; }
+h1, h2 { margin-top: 0; }
+.info { color: #666; margin: 0 0 0.5rem; }
 
-form { display: grid; gap: 0.75rem; }
-
+form { display: grid; gap: 0.75rem; max-width: 26rem; }
 label { font-weight: 600; }
 
 select, button {
@@ -29,6 +29,7 @@ select, button {
   padding: 0.6rem 0.75rem;
   border-radius: 8px;
   border: 1px solid #bbb;
+  min-height: 44px;
 }
 
 button {
@@ -38,5 +39,54 @@ button {
   cursor: pointer;
   font-weight: 600;
 }
-
 button:disabled { background: #9ab3a0; cursor: not-allowed; }
+button:focus-visible, select:focus-visible { outline: 3px solid #f2c200; outline-offset: 2px; }
+
+/* Voortgang */
+.voortgang { height: 6px; background: #e6e2d8; border-radius: 3px; margin-bottom: 1.25rem; overflow: hidden; }
+#voortgang-balk { height: 100%; width: 0; background: #2f6b3a; transition: width 0.2s; }
+
+/* Duel: twee vlaggen naast elkaar */
+.duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+
+.vlag-knop {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #faf8f3;
+  color: #222;
+  border: 2px solid #e0dccf;
+  border-radius: 10px;
+  transition: transform 0.1s, border-color 0.1s;
+}
+.vlag-knop:hover { border-color: #2f6b3a; transform: translateY(-2px); }
+.vlag-knop img {
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 4px;
+}
+
+/* Ranglijst */
+.ranglijst { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 0.5rem; }
+.ranglijst li {
+  display: grid;
+  grid-template-columns: 4.5rem 4.5rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 8px;
+  background: #faf8f3;
+}
+.ranglijst li:first-child { background: #fff4c2; font-weight: 700; }
+.ranglijst .plaats { font-weight: 700; text-align: center; }
+.ranglijst img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
+
+@media (max-width: 480px) {
+  .duel { gap: 0.5rem; }
+  .ranglijst li { grid-template-columns: 3.5rem 3.5rem minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}

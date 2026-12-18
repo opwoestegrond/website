@@ -10,7 +10,8 @@
   <main class="game">
     <!-- Startscherm: speler kiest gemeente -->
     <section id="start-scherm" class="scherm">
-      <h1>Minigame</h1>
+      <h1>Kies je favoriete vlag</h1>
+      <p>Je krijgt steeds twee vlaggen te zien. Klik op de vlag die je het mooist vindt. Wie wint, gaat door naar de volgende ronde.</p>
       <form id="gemeente-form">
         <label for="gemeente">In welke gemeente woon je?</label>
         <select id="gemeente" name="gemeente" required>
@@ -20,12 +21,26 @@
       </form>
     </section>
 
-    <!-- Spelscherm: hier komt de minigame zelf -->
+    <!-- Spelscherm: steeds twee vlaggen -->
     <section id="spel-scherm" class="scherm" hidden>
-      <p id="welkom"></p>
-      <!-- TODO: minigame -->
+      <p id="ronde-info" class="info"></p>
+      <div class="voortgang"><div id="voortgang-balk"></div></div>
+      <h2>Welke vlag vind je mooier?</h2>
+      <div class="duel">
+        <button type="button" class="vlag-knop" id="keuze-0"><img alt=""><span></span></button>
+        <button type="button" class="vlag-knop" id="keuze-1"><img alt=""><span></span></button>
+      </div>
+    </section>
+
+    <!-- Uitslag -->
+    <section id="uitslag-scherm" class="scherm" hidden>
+      <h2>Jouw ranglijst</h2>
+      <p id="uitslag-gemeente" class="info"></p>
+      <ol id="ranglijst" class="ranglijst"></ol>
+      <button type="button" id="opnieuw-knop">Opnieuw spelen</button>
     </section>
   </main>
+  <script src="flags.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
