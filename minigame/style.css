@@ -30,6 +30,24 @@ body {
   color: var(--tekst);
 }
 
+/* Ingesloten in een iframe: geen schermvullende hoogte, zodat de iframe
+   precies zo hoog kan worden als de inhoud. */
+html.ingesloten body {
+  min-height: 0;
+  display: block;
+  padding: 1rem 0 1.5rem;
+}
+
+html.ingesloten .game {
+  margin-inline: auto;
+}
+
+/* In een iframe staat de pop-up bovenaan, waar de bezoeker naartoe scrollt. */
+html.ingesloten dialog {
+  margin-top: 1rem;
+  max-height: none;
+}
+
 .game {
   width: min(100% - 2rem, 44rem);
   background: var(--wit);

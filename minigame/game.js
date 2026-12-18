@@ -190,6 +190,12 @@ function tekenUitslag(gemeente, uitslag) {
 // ---------- Schermen ----------
 function wissel(id) {
   for (const s of document.querySelectorAll(".scherm")) s.hidden = s.id !== id;
+  naarBoven();
+}
+
+// In een iframe: laat de pagina eromheen naar de bovenkant van de game scrollen.
+function naarBoven() {
+  if (window.self !== window.top) window.parent.postMessage({ type: "mooistevlag-boven" }, "*");
 }
 
 $("gemeente-form").addEventListener("submit", (e) => {
@@ -267,7 +273,7 @@ function toonPopup() {
   melding.hidden = true;
   emailVeld.value = "";
   aanmeldKnop.disabled = false;
-  if (typeof popup.showModal === "function") popup.showModal();
+  if (typeof popup.showModal === "function") { popup.showModal(); naarBoven(); }
   else naarOverzicht();
 }
 
@@ -335,3 +341,23 @@ $("aanmeld-form").addEventListener("submit", async (e) => {
 $("overslaan-knop").addEventListener("click", naarOverzicht);
 // Escape sluit de pop-up ook: dan gaat de speler naar het overzicht.
 popup.addEventListener("cancel", (e) => { e.preventDefault(); naarOverzicht(); });
+
+// --- Insluiten -------------------------------------------------------------
+// Draait de game in een iframe, dan geven we de hoogte van de inhoud door aan
+// de pagina eromheen. Die maakt de iframe dan precies zo hoog: geen schuifbalk.
+if (window.self !== window.top) {
+  let laatsteHoogte = 0;
+  const meldHoogte = () => {
+    let hoogte = document.documentElement.getBoundingClientRect().height;
+    // Zorg dat ook een open pop-up er helemaal in past.
+    if (popup.open) hoogte = Math.max(hoogte, popup.getBoundingClientRect().bottom + 16);
+    hoogte = Math.ceil(hoogte);
+    if (hoogte === laatsteHoogte) return;
+    laatsteHoogte = hoogte;
+    window.parent.postMessage({ type: "mooistevlag-hoogte", hoogte }, "*");
+  };
+  const waarnemer = new ResizeObserver(meldHoogte);
+  waarnemer.observe(document.documentElement);
+  waarnemer.observe(popup);
+  window.addEventListener("load", meldHoogte);
+}

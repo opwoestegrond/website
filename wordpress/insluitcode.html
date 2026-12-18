@@ -1,0 +1,23 @@
+<!-- Mooiste Vlag van Brabant: plak dit in een WPBakery-element "Raw HTML". -->
+<iframe id="mooistevlag"
+        src="https://opwoestegrond.github.io/website/minigame/"
+        title="Mooiste Vlag van Brabant"
+        style="display:block;width:100%;height:900px;border:0;overflow:hidden"
+        scrolling="no"></iframe>
+<script>
+(function () {
+  var frame = document.getElementById("mooistevlag");
+  var bron = new URL(frame.src).origin;
+  window.addEventListener("message", function (e) {
+    if (e.origin !== bron || e.source !== frame.contentWindow || !e.data) return;
+    if (e.data.type === "mooistevlag-hoogte") {
+      frame.style.height = e.data.hoogte + "px";
+    } else if (e.data.type === "mooistevlag-boven") {
+      var boven = frame.getBoundingClientRect().top;
+      if (boven < 0 || boven > window.innerHeight * 0.5) {
+        window.scrollBy({ top: boven - 100, behavior: "smooth" });
+      }
+    }
+  });
+})();
+</script>
