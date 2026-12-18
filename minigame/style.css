@@ -68,7 +68,7 @@ form { display: grid; gap: 0.75rem; max-width: 26rem; }
 #start-scherm { text-align: center; }
 #start-scherm .logo { margin-inline: auto; }
 #start-scherm p { line-height: 1.6; }
-#start-scherm form { margin-inline: auto; }
+#start-scherm form { margin-inline: auto; margin-top: 2.25rem; }
 label { font-weight: 600; }
 
 select, button, input[type=email] {
