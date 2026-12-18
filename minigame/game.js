@@ -311,6 +311,22 @@ function meldAanBijMailchimp(email) {
   });
 }
 
+// Aanmelden via de web-app. Geeft het antwoord terug, of null als het niet lukte.
+async function meldAanViaWebApp(email) {
+  if (!STEMMEN_URL) return null;
+  try {
+    const res = await fetch(STEMMEN_URL, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ actie: "aanmelden", email }),
+    });
+    const antwoord = await res.json();
+    return typeof antwoord.ok === "boolean" && (antwoord.ok || antwoord.reden) ? antwoord : null;
+  } catch {
+    return null;
+  }
+}
+
 // Vertaal de foutmelding van Mailchimp naar een begrijpelijke zin.
 function mailchimpFout(bericht = "") {
   const tekst = bericht.replace(/<[^>]*>/g, "").replace(/^\d+ - /, "").trim();
@@ -338,6 +354,24 @@ $("aanmeld-form").addEventListener("submit", async (e) => {
   }
   aanmeldKnop.disabled = true;
   toonMelding("Even geduld…", "");
+
+  // Eerst via onze eigen web-app (Google Apps Script), die zonder captcha
+  // aanmeldt bij Mailchimp. Lukt dat niet, dan de oude route hieronder.
+  const viaWebApp = await meldAanViaWebApp(email);
+  if (viaWebApp && viaWebApp.ok) {
+    toonMelding(viaWebApp.status === "subscribed"
+      ? "Je staat al op onze lijst. We houden je op de hoogte!"
+      : "Gelukt! Je krijgt een mail om je aanmelding te bevestigen.", "gelukt");
+    return setTimeout(naarOverzicht, 2500);
+  }
+  if (viaWebApp && (viaWebApp.reden === "ongeldig" || viaWebApp.reden === "afgemeld")) {
+    toonMelding(viaWebApp.reden === "afgemeld"
+      ? mailchimpFout("unsubscribed")
+      : "Mailchimp accepteert dit mailadres niet. Controleer het, of kies Overslaan.", "fout");
+    aanmeldKnop.disabled = false;
+    return;
+  }
+
   try {
     const antwoord = await meldAanBijMailchimp(email);
     const alIngeschreven = /already subscribed|al ingeschreven/i.test(antwoord.msg || "");
