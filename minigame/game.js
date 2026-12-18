@@ -168,7 +168,7 @@ function toonUitslag(winnaar) {
   }));
 
   $("uitslag-gemeente").textContent =
-    spel.gemeente === NIET_BRABANT ? "Je woont niet in Brabant." : `Je woont in ${spel.gemeente}.`;
+    spel.gemeente === NIET_BRABANT ? "Je woont niet in Brabant." : `Je woont in de gemeente ${spel.gemeente}.`;
   // Het uitslagscherm wordt pas getoond als de pop-up dicht is.
 }
 
