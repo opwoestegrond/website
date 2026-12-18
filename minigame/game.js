@@ -308,6 +308,19 @@ function meldAanBijMailchimp(email) {
   });
 }
 
+// Vertaal de foutmelding van Mailchimp naar een begrijpelijke zin.
+function mailchimpFout(bericht = "") {
+  const tekst = bericht.replace(/<[^>]*>/g, "").replace(/^\d+ - /, "").trim();
+  console.warn("Mailchimp:", tekst);
+  if (/too many|te veel/i.test(tekst))
+    return "Je hebt je net al aangemeld. Kijk in je mailbox (ook bij spam) voor de bevestigingsmail.";
+  if (/unsubscribed|compliance|permanently deleted|cannot be re-?imported|afgemeld/i.test(tekst))
+    return "Dit mailadres is eerder afgemeld bij onze nieuwsbrief. Daardoor kunnen we je hier niet opnieuw aanmelden. Dat kan wel via woestegrond.org.";
+  if (/email address|e-?mailadres|domain|fake|invalid|ongeldig/i.test(tekst))
+    return "Mailchimp accepteert dit mailadres niet. Controleer het, of kies Overslaan.";
+  return `Dat lukte niet${tekst ? ` (${tekst})` : ""}. Probeer het later nog eens, of kies Overslaan.`;
+}
+
 $("aanmeld-form").addEventListener("submit", async (e) => {
   e.preventDefault();
   const email = emailVeld.value.trim();
@@ -331,7 +344,7 @@ $("aanmeld-form").addEventListener("submit", async (e) => {
         : "Gelukt! Je krijgt een mail om je aanmelding te bevestigen.", "gelukt");
       setTimeout(naarOverzicht, 2500);
     } else {
-      toonMelding("Dat lukte niet. Controleer je mailadres, of kies Overslaan.", "fout");
+      toonMelding(mailchimpFout(antwoord.msg), "fout");
       aanmeldKnop.disabled = false;
     }
   } catch {
