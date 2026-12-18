@@ -141,35 +141,44 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------- Uitslag ----------
+// Na het spelen wordt de uitslag in de browser bewaard. Komt de speler terug,
+// dan ziet die meteen zijn overzicht en kan het spel niet opnieuw worden gespeeld.
+const GESPEELD_SLEUTEL = "minigame-vlaggen-gespeeld";
+
 function toonUitslag(winnaar) {
   // Plaats 1 = winnaar; daarna de groepen in omgekeerde volgorde van afvallen.
   const groepen = [[winnaar], ...[...spel.afgevallen].reverse()];
-  spel.uitslag = [];
+  const uitslag = [];
   let plaats = 1;
   for (const groep of groepen) {
     const label = groep.length === 1 ? `${plaats}` : `${plaats}–${plaats + groep.length - 1}`;
-    for (const v of groep) spel.uitslag.push({ plaats: label, vlag: VLAGGEN[v] });
+    for (const v of groep) uitslag.push({ plaats: label, naam: VLAGGEN[v].naam });
     plaats += groep.length;
   }
+  try {
+    localStorage.setItem(GESPEELD_SLEUTEL, JSON.stringify({ gemeente: spel.gemeente, uitslag }));
+  } catch (e) { /* geen opslag beschikbaar */ }
+  tekenUitslag(spel.gemeente, uitslag);
+  // Het uitslagscherm wordt pas getoond als de pop-up dicht is.
+}
 
-  const lijst = $("ranglijst");
-  lijst.replaceChildren(...spel.uitslag.map(({ plaats, vlag }) => {
+function tekenUitslag(gemeente, uitslag) {
+  const perNaam = new Map(VLAGGEN.map((v) => [v.naam, v]));
+  $("ranglijst").replaceChildren(...uitslag.map(({ plaats, naam }) => {
     const li = document.createElement("li");
     const p = document.createElement("span");
     p.className = "plaats";
     p.textContent = plaats;
     const img = document.createElement("img");
-    img.src = vlag.afbeelding;
+    img.src = perNaam.get(naam)?.afbeelding ?? "";
     img.alt = "";
-    const naam = document.createElement("span");
-    naam.textContent = vlag.naam;
-    li.append(p, img, naam);
+    const n = document.createElement("span");
+    n.textContent = naam;
+    li.append(p, img, n);
     return li;
   }));
-
   $("uitslag-gemeente").textContent =
-    spel.gemeente === NIET_BRABANT ? "Je woont niet in Brabant." : `Je woont in de gemeente ${spel.gemeente}.`;
-  // Het uitslagscherm wordt pas getoond als de pop-up dicht is.
+    gemeente === NIET_BRABANT ? "Je woont niet in Brabant." : `Je woont in de gemeente ${gemeente}.`;
 }
 
 // ---------- Schermen ----------
@@ -184,11 +193,15 @@ $("gemeente-form").addEventListener("submit", (e) => {
   wissel("spel-scherm");
 });
 
-$("opnieuw-knop").addEventListener("click", () => {
-  select.value = "";
-  startKnop.disabled = true;
-  wissel("start-scherm");
-});
+// Al gespeeld? Dan meteen het bewaarde overzicht tonen.
+try {
+  const bewaard = JSON.parse(localStorage.getItem(GESPEELD_SLEUTEL));
+  if (bewaard && Array.isArray(bewaard.uitslag)) {
+    tekenUitslag(bewaard.gemeente, bewaard.uitslag);
+    $("al-gespeeld").hidden = false;
+    wissel("uitslag-scherm");
+  }
+} catch (e) { /* niets bewaard of geen opslag: gewoon starten */ }
 
 // ---------- Pop-up: aanmelden voor de nieuwsbrief ----------
 // Vul hier de link van het Mailchimp-aanmeldformulier in
