@@ -260,22 +260,16 @@ try {
   if (onverstuurd) verstuurStem(onverstuurd);
 } catch (e) {}
 
-// ---------- Pop-up: aanmelden voor de nieuwsbrief ----------
-// Vul hier de link van het Mailchimp-aanmeldformulier in
-// (Mailchimp > Audience > Signup forms > Embedded forms, de "action" van het formulier).
-// Is deze leeg, dan wordt er niets naar Mailchimp gestuurd.
-const MAILCHIMP_URL = "https://woestegrond.us22.list-manage.com/subscribe/post?u=bd931063b0ac359eaaa91d04a&id=91f3229433&f_id=009fe7e1f0";
-
+// ---------- Pop-up: op de hoogte blijven ----------
+// Het mailadres gaat naar de web-app, die het op het tabblad "Aanmeldingen"
+// van de spreadsheet zet (los van de stemmen).
 const popup = $("aanmeld-popup");
 const emailVeld = $("email");
 const melding = $("aanmeld-melding");
 const aanmeldKnop = $("aanmeld-knop");
-const mailchimpLink = $("mailchimp-link");
 
 function toonPopup() {
   melding.hidden = true;
-  mailchimpLink.hidden = true;
-  aanmeldKnop.hidden = false;
   emailVeld.value = "";
   aanmeldKnop.disabled = false;
   if (typeof popup.showModal === "function") { popup.showModal(); naarBoven(); }
@@ -293,26 +287,8 @@ function toonMelding(tekst, soort) {
   melding.hidden = false;
 }
 
-// Mailchimp accepteert aanmeldingen vanaf een andere website via JSONP.
-function meldAanBijMailchimp(email) {
-  return new Promise((resolve, reject) => {
-    const naam = `mc_${Date.now()}`;
-    // Mailchimp-code bevat vaak "&amp;" in plaats van "&": dat zetten we recht.
-    const url = new URL(MAILCHIMP_URL.replaceAll("&amp;", "&").replace("/post?", "/post-json?"));
-    url.searchParams.set("EMAIL", email);
-    url.searchParams.set("c", naam);
-    const script = document.createElement("script");
-    const klaar = () => { delete window[naam]; script.remove(); clearTimeout(timer); };
-    const timer = setTimeout(() => { klaar(); reject(new Error("timeout")); }, 10000);
-    window[naam] = (antwoord) => { klaar(); resolve(antwoord); };
-    script.onerror = () => { klaar(); reject(new Error("netwerk")); };
-    script.src = url.toString();
-    document.body.append(script);
-  });
-}
-
-// Aanmelden via de web-app. Geeft het antwoord terug, of null als het niet lukte.
-async function meldAanViaWebApp(email) {
+// Geeft het antwoord van de web-app terug, of null als dat niet lukte.
+async function slaMailadresOp(email) {
   if (!STEMMEN_URL) return null;
   try {
     const res = await fetch(STEMMEN_URL, {
@@ -320,24 +296,10 @@ async function meldAanViaWebApp(email) {
       headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify({ actie: "aanmelden", email }),
     });
-    const antwoord = await res.json();
-    return typeof antwoord.ok === "boolean" && (antwoord.ok || antwoord.reden) ? antwoord : null;
+    return await res.json();
   } catch {
     return null;
   }
-}
-
-// Vertaal de foutmelding van Mailchimp naar een begrijpelijke zin.
-function mailchimpFout(bericht = "") {
-  const tekst = bericht.replace(/<[^>]*>/g, "").replace(/^\d+ - /, "").trim();
-  console.warn("Mailchimp:", tekst);
-  if (/too many|te veel/i.test(tekst))
-    return "Je hebt je net al aangemeld. Kijk in je mailbox (ook bij spam) voor de bevestigingsmail.";
-  if (/unsubscribed|compliance|permanently deleted|cannot be re-?imported|afgemeld/i.test(tekst))
-    return "Dit mailadres is eerder afgemeld bij onze nieuwsbrief. Daardoor kunnen we je hier niet opnieuw aanmelden. Dat kan wel via woestegrond.org.";
-  if (/email address|e-?mailadres|domain|fake|invalid|ongeldig/i.test(tekst))
-    return "Mailchimp accepteert dit mailadres niet. Controleer het, of kies Overslaan.";
-  return `Dat lukte niet${tekst ? ` (${tekst})` : ""}. Probeer het later nog eens, of kies Overslaan.`;
 }
 
 $("aanmeld-form").addEventListener("submit", async (e) => {
@@ -348,61 +310,22 @@ $("aanmeld-form").addEventListener("submit", async (e) => {
     emailVeld.focus();
     return;
   }
-  if (!MAILCHIMP_URL) {
-    console.warn("MAILCHIMP_URL is nog niet ingevuld: het mailadres is niet verstuurd.");
-    return naarOverzicht();
-  }
   aanmeldKnop.disabled = true;
   toonMelding("Even geduld…", "");
-
-  // Eerst via onze eigen web-app (Google Apps Script), die zonder captcha
-  // aanmeldt bij Mailchimp. Lukt dat niet, dan de oude route hieronder.
-  const viaWebApp = await meldAanViaWebApp(email);
-  if (viaWebApp && viaWebApp.ok) {
-    toonMelding(viaWebApp.status === "subscribed"
-      ? "Je staat al op onze lijst. We houden je op de hoogte!"
-      : "Gelukt! Je krijgt een mail om je aanmelding te bevestigen.", "gelukt");
-    return setTimeout(naarOverzicht, 2500);
-  }
-  if (viaWebApp && (viaWebApp.reden === "ongeldig" || viaWebApp.reden === "afgemeld")) {
-    toonMelding(viaWebApp.reden === "afgemeld"
-      ? mailchimpFout("unsubscribed")
-      : "Mailchimp accepteert dit mailadres niet. Controleer het, of kies Overslaan.", "fout");
+  const antwoord = await slaMailadresOp(email);
+  if (antwoord && antwoord.ok) {
+    toonMelding("Gelukt! We laten je weten wanneer de uitslag bekend is.", "gelukt");
+    setTimeout(naarOverzicht, 2500);
+  } else if (antwoord && antwoord.reden === "ongeldig") {
+    toonMelding("Dit mailadres lijkt niet te kloppen. Controleer het, of kies Overslaan.", "fout");
     aanmeldKnop.disabled = false;
-    return;
-  }
-
-  try {
-    const antwoord = await meldAanBijMailchimp(email);
-    const alIngeschreven = /already subscribed|al ingeschreven/i.test(antwoord.msg || "");
-    if (antwoord.result === "success" || alIngeschreven) {
-      toonMelding(alIngeschreven
-        ? "Je staat al op onze lijst. We houden je op de hoogte!"
-        : "Gelukt! Je krijgt een mail om je aanmelding te bevestigen.", "gelukt");
-      setTimeout(naarOverzicht, 2500);
-    } else if (/captcha/i.test(antwoord.msg || "")) {
-      // Mailchimp wil eerst een 'ik ben geen robot'-controle. Die kan alleen op
-      // het eigen formulier van Mailchimp: we sturen de speler daarheen, met
-      // het mailadres al ingevuld.
-      const formulier = new URL(MAILCHIMP_URL.replaceAll("&amp;", "&").replace("/post?", "?"));
-      formulier.searchParams.set("EMAIL", email);
-      mailchimpLink.href = formulier.toString();
-      toonMelding("Bijna klaar! Rond je aanmelding af bij Mailchimp. Je mailadres staat daar al ingevuld.", "");
-      aanmeldKnop.hidden = true;
-      mailchimpLink.hidden = false;
-    } else {
-      toonMelding(mailchimpFout(antwoord.msg), "fout");
-      aanmeldKnop.disabled = false;
-    }
-  } catch {
-    toonMelding("Er ging iets mis met de verbinding. Probeer het nog eens, of kies Overslaan.", "fout");
+  } else {
+    toonMelding("Er ging iets mis. Probeer het nog eens, of kies Overslaan.", "fout");
     aanmeldKnop.disabled = false;
   }
 });
 
 $("overslaan-knop").addEventListener("click", naarOverzicht);
-// Na de klik naar Mailchimp (nieuw tabblad) gaat de speler hier door naar het overzicht.
-mailchimpLink.addEventListener("click", () => setTimeout(naarOverzicht, 500));
 // Escape sluit de pop-up ook: dan gaat de speler naar het overzicht.
 popup.addEventListener("cancel", (e) => { e.preventDefault(); naarOverzicht(); });
 
@@ -425,11 +348,3 @@ if (window.self !== window.top) {
   waarnemer.observe(popup);
   window.addEventListener("load", meldHoogte);
 }
-
-// Past de speler het mailadres nog aan, dan eerst opnieuw op Aanmelden klikken.
-emailVeld.addEventListener("input", () => {
-  if (mailchimpLink.hidden) return;
-  mailchimpLink.hidden = true;
-  aanmeldKnop.hidden = false;
-  melding.hidden = true;
-});

@@ -8,20 +8,16 @@
  *  4. Implementeren > Nieuwe implementatie > type "Web-app",
  *     Uitvoeren als: "Ik", Wie heeft toegang: "Iedereen". Kopieer de web-app-URL.
  *
- * Aanmelden voor de nieuwsbrief (Mailchimp) loopt ook via deze web-app:
- *  5. Maak in Mailchimp een API-sleutel: profielfoto > Profile > Extras >
- *     API keys > Create A Key. Kopieer de sleutel (eindigt op "-us22").
- *  6. Hier in Apps Script: tandwiel (Projectinstellingen) > Scripteigenschappen >
- *     Scripteigenschap toevoegen. Eigenschap: MAILCHIMP_SLEUTEL, waarde: de sleutel.
- *  7. Kies bovenaan de functie "testMailchimp" en klik op Uitvoeren (geef de
- *     gevraagde toestemming). In het logboek zie je of de sleutel werkt.
- *  8. Implementeren > Implementaties beheren > potloodje > Versie: "Nieuwe
- *     versie" > Implementeren. De web-app-URL blijft hetzelfde.
- *  De sleutel staat zo alleen bij Google, nooit in de game zelf.
+ * Na het bijwerken van deze code: Implementeren > Implementaties beheren >
+ * potloodje > Versie: "Nieuwe versie" > Implementeren. De URL blijft hetzelfde.
  *
  * Elk uitgespeeld spel wordt een regel op het tabblad "Stemmen". Het tabblad
  * "Uitslag" rekent per vlag uit hoe vaak hij op 1 eindigde en wat zijn
  * gemiddelde plaats is.
+ *
+ * Mailadressen van spelers die op de hoogte willen blijven komen op het
+ * tabblad "Aanmeldingen" (los van de stemmen). Die kun je later als CSV
+ * downloaden en in Mailchimp importeren.
  */
 
 const VLAGGEN = [
@@ -85,8 +81,7 @@ const VLAGGEN = [
 const NIET_BRABANT = "niet-brabant";
 const TABBLAD_STEMMEN = "Stemmen";
 const TABBLAD_UITSLAG = "Uitslag";
-const MAILCHIMP_LIJST = "91f3229433"; // Audience-ID uit de aanmeldlink
-const MAILCHIMP_TAG = "Mooiste Vlag van Brabant";
+const TABBLAD_AANMELDINGEN = "Aanmeldingen";
 const VASTE_KOLOMMEN = ["Tijdstip", "Spel-ID", "Woonplaats", "Namen getoond", "Winnaar"];
 
 /** Eenmalig uitvoeren: maakt de tabbladen met kopregels en formules. */
@@ -196,7 +191,9 @@ function gemiddeldePlaats(label) {
 
 /** Sheets verbergt een apostrof aan het begin ('s-Hertogenbosch): dubbel zetten. */
 function celTekst(tekst) {
-  return String(tekst).charAt(0) === "'" ? "'" + tekst : tekst;
+  // Een apostrof vooraan zorgt dat Sheets de tekst letterlijk neemt: geen
+  // formule (=, +, -, @) en een eigen apostrof vooraan blijft zichtbaar.
+  return /^['=+\-@]/.test(String(tekst)) ? "'" + tekst : tekst;
 }
 
 /** 1 -> A, 27 -> AA, 61 -> BI */
@@ -215,65 +212,33 @@ function antwoord(obj) {
 }
 
 /**
- * Meldt een mailadres aan bij Mailchimp, met bevestigingsmail (status "pending").
- * Iemand die al op de lijst staat, blijft gewoon staan. Iemand die zich ooit
- * heeft afgemeld, melden we niet opnieuw aan (dat mag ook niet van Mailchimp).
+ * Slaat een mailadres op het tabblad "Aanmeldingen" op. Staat het adres er al,
+ * dan voegen we het niet nog eens toe.
  */
 function aanmelden(email) {
   email = String(email || "").trim().toLowerCase();
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { ok: false, reden: "ongeldig" };
 
-  const sleutel = PropertiesService.getScriptProperties().getProperty("MAILCHIMP_SLEUTEL");
-  if (!sleutel) return { ok: false, reden: "geen-sleutel" };
-
-  // Hetzelfde adres niet vaker dan eens per 10 minuten naar Mailchimp sturen.
-  const cache = CacheService.getScriptCache();
-  const hash = md5(email);
-  if (cache.get("mc-" + hash)) return { ok: true, status: "pending" };
-
-  const basis = "https://" + sleutel.split("-").pop() + ".api.mailchimp.com/3.0/lists/" +
-    MAILCHIMP_LIJST + "/members/" + hash;
-  const opties = (methode, inhoud) => ({
-    method: methode,
-    contentType: "application/json",
-    headers: { Authorization: "Basic " + Utilities.base64Encode("woestegrond:" + sleutel) },
-    payload: JSON.stringify(inhoud),
-    muteHttpExceptions: true,
-  });
-
-  const res = UrlFetchApp.fetch(basis, opties("put", { email_address: email, status_if_new: "pending" }));
-  const body = JSON.parse(res.getContentText() || "{}");
-  if (res.getResponseCode() >= 400) {
-    const tekst = (body.title || "") + " " + (body.detail || "");
-    if (/compliance|forgotten|unsubscribe/i.test(tekst)) return { ok: false, reden: "afgemeld" };
-    if (res.getResponseCode() === 400 && /invalid resource|fake|looks/i.test(tekst)) return { ok: false, reden: "ongeldig" };
-    console.error("Mailchimp: " + res.getResponseCode() + " " + tekst);
-    return { ok: false, reden: "fout" };
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const boek = SpreadsheetApp.getActiveSpreadsheet();
+    let blad = boek.getSheetByName(TABBLAD_AANMELDINGEN);
+    if (!blad) {
+      blad = boek.insertSheet(TABBLAD_AANMELDINGEN);
+      blad.appendRow(["Tijdstip", "Mailadres"]);
+      blad.setFrozenRows(1);
+      blad.getRange(1, 1, 1, 2).setFontWeight("bold");
+    }
+    const laatste = blad.getLastRow();
+    if (laatste > 1) {
+      const adressen = blad.getRange(2, 2, laatste - 1, 1).getValues().map((r) => String(r[0]).toLowerCase());
+      // Zelfde antwoord als bij een nieuw adres: zo valt niet na te gaan wie er al op staat.
+      if (adressen.indexOf(email) !== -1) return { ok: true };
+    }
+    blad.appendRow([new Date(), celTekst(email)]);
+  } finally {
+    lock.releaseLock();
   }
-  if (body.status === "unsubscribed" || body.status === "cleaned") return { ok: false, reden: "afgemeld" };
-
-  UrlFetchApp.fetch(basis + "/tags", opties("post", { tags: [{ name: MAILCHIMP_TAG, status: "active" }] }));
-  cache.put("mc-" + hash, "1", 600);
-  return { ok: true, status: body.status }; // "pending" of "subscribed"
-}
-
-function md5(tekst) {
-  return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, tekst, Utilities.Charset.UTF_8)
-    .map((b) => ("0" + (b & 0xff).toString(16)).slice(-2)).join("");
-}
-
-/**
- * Controleer de Mailchimp-koppeling: kies deze functie bovenaan en klik op
- * Uitvoeren. Er wordt niemand aangemeld; je ziet in het logboek of de sleutel
- * werkt en hoe je lijst heet.
- */
-function testMailchimp() {
-  const sleutel = PropertiesService.getScriptProperties().getProperty("MAILCHIMP_SLEUTEL");
-  if (!sleutel) return console.log("Nog geen scripteigenschap MAILCHIMP_SLEUTEL ingesteld.");
-  const res = UrlFetchApp.fetch(
-    "https://" + sleutel.split("-").pop() + ".api.mailchimp.com/3.0/lists/" + MAILCHIMP_LIJST + "?fields=name,stats.member_count",
-    { headers: { Authorization: "Basic " + Utilities.base64Encode("woestegrond:" + sleutel) }, muteHttpExceptions: true });
-  const body = JSON.parse(res.getContentText() || "{}");
-  if (res.getResponseCode() === 200) console.log("Het werkt! Lijst: " + body.name + " (" + body.stats.member_count + " leden).");
-  else console.log("Dat lukte niet: " + res.getResponseCode() + " " + (body.title || "") + " " + (body.detail || ""));
+  return { ok: true };
 }

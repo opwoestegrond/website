@@ -110,23 +110,6 @@ button {
 }
 @media (hover: hover) { button:hover:not(:disabled) { background: var(--rood-donker); } }
 button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
-/* Een link die eruitziet als de rode knop */
-.link-als-knop {
-  display: block;
-  padding: 0.6rem 0.75rem;
-  min-height: 44px;
-  box-sizing: border-box;
-  border: 2px solid var(--zwart);
-  background: var(--rood);
-  color: var(--wit);
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  box-shadow: 4px 4px 0 var(--zwart);
-}
-.link-als-knop[hidden] { display: none; }
-@media (hover: hover) { .link-als-knop:hover { background: var(--rood-donker); } }
-.link-als-knop:active { transform: translate(4px, 4px); box-shadow: none; }
 button:disabled { background: #d9a4a7; color: #fff; border-color: #8a8a8a; box-shadow: 4px 4px 0 #8a8a8a; cursor: not-allowed; }
 button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
   outline: 3px solid var(--rood);
