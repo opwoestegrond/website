@@ -13,6 +13,10 @@
  *     API keys > Create A Key. Kopieer de sleutel (eindigt op "-us22").
  *  6. Hier in Apps Script: tandwiel (Projectinstellingen) > Scripteigenschappen >
  *     Scripteigenschap toevoegen. Eigenschap: MAILCHIMP_SLEUTEL, waarde: de sleutel.
+ *  7. Kies bovenaan de functie "testMailchimp" en klik op Uitvoeren (geef de
+ *     gevraagde toestemming). In het logboek zie je of de sleutel werkt.
+ *  8. Implementeren > Implementaties beheren > potloodje > Versie: "Nieuwe
+ *     versie" > Implementeren. De web-app-URL blijft hetzelfde.
  *  De sleutel staat zo alleen bij Google, nooit in de game zelf.
  *
  * Elk uitgespeeld spel wordt een regel op het tabblad "Stemmen". Het tabblad
@@ -256,4 +260,20 @@ function aanmelden(email) {
 function md5(tekst) {
   return Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, tekst, Utilities.Charset.UTF_8)
     .map((b) => ("0" + (b & 0xff).toString(16)).slice(-2)).join("");
+}
+
+/**
+ * Controleer de Mailchimp-koppeling: kies deze functie bovenaan en klik op
+ * Uitvoeren. Er wordt niemand aangemeld; je ziet in het logboek of de sleutel
+ * werkt en hoe je lijst heet.
+ */
+function testMailchimp() {
+  const sleutel = PropertiesService.getScriptProperties().getProperty("MAILCHIMP_SLEUTEL");
+  if (!sleutel) return console.log("Nog geen scripteigenschap MAILCHIMP_SLEUTEL ingesteld.");
+  const res = UrlFetchApp.fetch(
+    "https://" + sleutel.split("-").pop() + ".api.mailchimp.com/3.0/lists/" + MAILCHIMP_LIJST + "?fields=name,stats.member_count",
+    { headers: { Authorization: "Basic " + Utilities.base64Encode("woestegrond:" + sleutel) }, muteHttpExceptions: true });
+  const body = JSON.parse(res.getContentText() || "{}");
+  if (res.getResponseCode() === 200) console.log("Het werkt! Lijst: " + body.name + " (" + body.stats.member_count + " leden).");
+  else console.log("Dat lukte niet: " + res.getResponseCode() + " " + (body.title || "") + " " + (body.detail || ""));
 }
