@@ -270,9 +270,12 @@ const popup = $("aanmeld-popup");
 const emailVeld = $("email");
 const melding = $("aanmeld-melding");
 const aanmeldKnop = $("aanmeld-knop");
+const mailchimpLink = $("mailchimp-link");
 
 function toonPopup() {
   melding.hidden = true;
+  mailchimpLink.hidden = true;
+  aanmeldKnop.hidden = false;
   emailVeld.value = "";
   aanmeldKnop.disabled = false;
   if (typeof popup.showModal === "function") { popup.showModal(); naarBoven(); }
@@ -343,6 +346,16 @@ $("aanmeld-form").addEventListener("submit", async (e) => {
         ? "Je staat al op onze lijst. We houden je op de hoogte!"
         : "Gelukt! Je krijgt een mail om je aanmelding te bevestigen.", "gelukt");
       setTimeout(naarOverzicht, 2500);
+    } else if (/captcha/i.test(antwoord.msg || "")) {
+      // Mailchimp wil eerst een 'ik ben geen robot'-controle. Die kan alleen op
+      // het eigen formulier van Mailchimp: we sturen de speler daarheen, met
+      // het mailadres al ingevuld.
+      const formulier = new URL(MAILCHIMP_URL.replaceAll("&amp;", "&").replace("/post?", "?"));
+      formulier.searchParams.set("EMAIL", email);
+      mailchimpLink.href = formulier.toString();
+      toonMelding("Bijna klaar! Rond je aanmelding af bij Mailchimp. Je mailadres staat daar al ingevuld.", "");
+      aanmeldKnop.hidden = true;
+      mailchimpLink.hidden = false;
     } else {
       toonMelding(mailchimpFout(antwoord.msg), "fout");
       aanmeldKnop.disabled = false;
@@ -354,6 +367,8 @@ $("aanmeld-form").addEventListener("submit", async (e) => {
 });
 
 $("overslaan-knop").addEventListener("click", naarOverzicht);
+// Na de klik naar Mailchimp (nieuw tabblad) gaat de speler hier door naar het overzicht.
+mailchimpLink.addEventListener("click", () => setTimeout(naarOverzicht, 500));
 // Escape sluit de pop-up ook: dan gaat de speler naar het overzicht.
 popup.addEventListener("cancel", (e) => { e.preventDefault(); naarOverzicht(); });
 
@@ -376,3 +391,11 @@ if (window.self !== window.top) {
   waarnemer.observe(popup);
   window.addEventListener("load", meldHoogte);
 }
+
+// Past de speler het mailadres nog aan, dan eerst opnieuw op Aanmelden klikken.
+emailVeld.addEventListener("input", () => {
+  if (mailchimpLink.hidden) return;
+  mailchimpLink.hidden = true;
+  aanmeldKnop.hidden = false;
+  melding.hidden = true;
+});
