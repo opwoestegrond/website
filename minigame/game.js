@@ -158,6 +158,12 @@ function toonUitslag(winnaar) {
   try {
     localStorage.setItem(GESPEELD_SLEUTEL, JSON.stringify({ gemeente: spel.gemeente, uitslag }));
   } catch (e) { /* geen opslag beschikbaar */ }
+  verstuurStem({
+    spelId: maakSpelId(),
+    gemeente: spel.gemeente,
+    namenGetoond: toonNamen.checked,
+    uitslag,
+  });
   tekenUitslag(spel.gemeente, uitslag);
   // Het uitslagscherm wordt pas getoond als de pop-up dicht is.
 }
@@ -211,6 +217,40 @@ try {
     wissel("uitslag-scherm");
   }
 } catch (e) { /* niets bewaard of geen opslag: gewoon starten */ }
+
+// ---------- Stemmen opslaan in Google Sheets ----------
+// Vul hier de web-app-URL van het Google Apps Script in (zie google-sheets/stemmen.gs).
+// Is deze leeg, dan wordt er niets verstuurd.
+const STEMMEN_URL = "";
+const ONVERSTUURD_SLEUTEL = "minigame-stem-onverstuurd";
+
+function maakSpelId() {
+  if (window.crypto?.randomUUID) return crypto.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+// Bewaart de stem eerst lokaal en verstuurt hem dan. Lukt versturen niet
+// (bijvoorbeeld geen internet), dan volgt een nieuwe poging bij het volgende bezoek.
+// Het spel-ID voorkomt dat een stem dubbel wordt geteld.
+function verstuurStem(stem) {
+  try { localStorage.setItem(ONVERSTUURD_SLEUTEL, JSON.stringify(stem)); } catch (e) {}
+  if (!STEMMEN_URL) return;
+  fetch(STEMMEN_URL, {
+    method: "POST",
+    mode: "no-cors", // Google stuurt geen CORS-kopregels; het antwoord lezen we niet
+    keepalive: true,
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(stem),
+  }).then(() => {
+    try { localStorage.removeItem(ONVERSTUURD_SLEUTEL); } catch (e) {}
+  }).catch(() => { /* later opnieuw proberen */ });
+}
+
+// Nog een onverstuurde stem van een eerder bezoek? Dan nu opnieuw proberen.
+try {
+  const onverstuurd = JSON.parse(localStorage.getItem(ONVERSTUURD_SLEUTEL));
+  if (onverstuurd) verstuurStem(onverstuurd);
+} catch (e) {}
 
 // ---------- Pop-up: aanmelden voor de nieuwsbrief ----------
 // Vul hier de link van het Mailchimp-aanmeldformulier in
