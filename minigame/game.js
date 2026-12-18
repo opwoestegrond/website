@@ -221,7 +221,7 @@ try {
 // ---------- Stemmen opslaan in Google Sheets ----------
 // Vul hier de web-app-URL van het Google Apps Script in (zie google-sheets/stemmen.gs).
 // Is deze leeg, dan wordt er niets verstuurd.
-const STEMMEN_URL = "";
+const STEMMEN_URL = "https://script.google.com/macros/s/AKfycbxNL18HHaU6ETqg4epMoxtA7x04j4ajeYFks8c-2OGRG_5EKWtO1YYRK3GidlTchQGqAA/exec";
 const ONVERSTUURD_SLEUTEL = "minigame-stem-onverstuurd";
 
 function maakSpelId() {
