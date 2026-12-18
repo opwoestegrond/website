@@ -1,8 +1,20 @@
-/* Koppenletter van Woeste Grond: FFF Forward (pixelfont) */
+/* Huisstijl Woeste Grond: rood, wit en zwart, met harde zwarte schaduwen
+   zoals in het logo. Koppen in FFF Forward (pixelfont). */
 @font-face {
   font-family: "FFF Forward";
   src: url("fonts/fff-forward.woff2") format("woff2");
   font-display: swap;
+}
+
+:root {
+  --rood: #b6242a;
+  --rood-donker: #8f1c21;
+  --rood-licht: #fbe9ea;
+  --zwart: #000;
+  --wit: #fff;
+  --tekst: #1a1a1a;
+  --grijs: #5c5c5c;
+  --schaduw: 6px 6px 0 var(--zwart);
 }
 
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
@@ -12,17 +24,27 @@ body {
   min-height: 100vh;
   display: grid;
   place-items: center;
+  padding: 1.5rem 0;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  background: #f4f1ea;
-  color: #222;
+  background: var(--rood);
+  color: var(--tekst);
 }
 
 .game {
   width: min(100% - 2rem, 44rem);
-  background: #fff;
-  border-radius: 12px;
+  background: var(--wit);
+  border: 3px solid var(--zwart);
   padding: clamp(1.25rem, 4vw, 2rem);
-  box-shadow: 0 4px 20px rgb(0 0 0 / 0.08);
+  box-shadow: 10px 10px 0 var(--zwart);
+}
+
+.logo {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 1rem;
+  border: 3px solid var(--zwart);
+  box-shadow: 4px 4px 0 var(--zwart);
 }
 
 h1, h2 {
@@ -30,38 +52,48 @@ h1, h2 {
   font-family: "FFF Forward", system-ui, sans-serif;
   font-weight: normal;
   line-height: 1.5;
+  color: var(--zwart);
   /* Pixelfont: scherp houden */
   -webkit-font-smoothing: none;
   font-smooth: never;
 }
-h1 { font-size: clamp(18px, 4.5vw, 24px); }
+h1 { font-size: clamp(18px, 4.5vw, 24px); color: var(--rood); text-shadow: 2px 2px 0 var(--zwart); }
 h2 { font-size: clamp(14px, 3.5vw, 16px); }
-.info { color: #666; margin: 0 0 0.5rem; }
+.info { color: var(--grijs); margin: 0 0 0.5rem; }
 
 form { display: grid; gap: 0.75rem; max-width: 26rem; }
 label { font-weight: 600; }
 
-select, button {
+select, button, input[type=email] {
   font: inherit;
+  font-size: 16px;
   padding: 0.6rem 0.75rem;
-  border-radius: 8px;
-  border: 1px solid #bbb;
   min-height: 44px;
+  border: 2px solid var(--zwart);
+  border-radius: 0;
+  background: var(--wit);
+  color: var(--tekst);
 }
 
 button {
-  background: #2f6b3a;
-  color: #fff;
-  border: none;
+  background: var(--rood);
+  color: var(--wit);
   cursor: pointer;
-  font-weight: 600;
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--zwart);
+  transition: transform 0.08s, box-shadow 0.08s;
 }
-button:disabled { background: #9ab3a0; cursor: not-allowed; }
-button:focus-visible, select:focus-visible { outline: 3px solid #f2c200; outline-offset: 2px; }
+button:hover:not(:disabled) { background: var(--rood-donker); }
+button:active:not(:disabled) { transform: translate(4px, 4px); box-shadow: none; }
+button:disabled { background: #d9a4a7; color: #fff; border-color: #8a8a8a; box-shadow: 4px 4px 0 #8a8a8a; cursor: not-allowed; }
+button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible {
+  outline: 3px solid var(--rood);
+  outline-offset: 3px;
+}
 
 /* Voortgang */
-.voortgang { height: 6px; background: #e6e2d8; border-radius: 3px; margin-bottom: 1.25rem; overflow: hidden; }
-#voortgang-balk { height: 100%; width: 0; background: #2f6b3a; transition: width 0.2s; }
+.voortgang { height: 10px; background: var(--wit); border: 2px solid var(--zwart); margin-bottom: 1.25rem; overflow: hidden; }
+#voortgang-balk { height: 100%; width: 0; background: var(--rood); transition: width 0.2s; }
 
 /* Duel: twee vlaggen naast elkaar */
 .duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
@@ -70,19 +102,18 @@ button:focus-visible, select:focus-visible { outline: 3px solid #f2c200; outline
   display: grid;
   gap: 0.5rem;
   padding: 0.75rem;
-  background: #faf8f3;
-  color: #222;
-  border: 2px solid #e0dccf;
-  border-radius: 10px;
-  transition: transform 0.1s, border-color 0.1s;
+  background: var(--wit);
+  color: var(--tekst);
+  border: 3px solid var(--zwart);
+  box-shadow: var(--schaduw);
 }
-.vlag-knop:hover { border-color: #2f6b3a; transform: translateY(-2px); }
+.vlag-knop:hover:not(:disabled) { background: var(--rood-licht); transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--zwart); }
+.vlag-knop:active:not(:disabled) { transform: translate(6px, 6px); box-shadow: none; }
 .vlag-knop img {
   width: 100%;
   aspect-ratio: 3 / 2;
   object-fit: contain;
-  background: #fff;
-  border-radius: 4px;
+  background: var(--wit);
 }
 
 /* Vinkje: namen tonen of verbergen */
@@ -90,66 +121,68 @@ button:focus-visible, select:focus-visible { outline: 3px solid #f2c200; outline
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  margin-top: 1.25rem;
+  margin-top: 1.5rem;
   min-height: 44px;
   font-weight: 400;
   cursor: pointer;
 }
-.namen-optie input { width: 1.25rem; height: 1.25rem; accent-color: #2f6b3a; cursor: pointer; }
+.namen-optie input { width: 1.25rem; height: 1.25rem; accent-color: var(--rood); cursor: pointer; }
 .duel.zonder-namen .vlag-knop span { display: none; }
 
 /* Ranglijst */
-.ranglijst { list-style: none; padding: 0; margin: 0 0 1.5rem; display: grid; gap: 0.5rem; }
+.ranglijst { list-style: none; padding: 0; margin: 0 0 0.5rem; display: grid; gap: 0.5rem; }
 .ranglijst li {
   display: grid;
   grid-template-columns: 4.5rem 4.5rem minmax(0, 1fr);
   align-items: center;
   gap: 0.75rem;
   padding: 0.4rem 0.5rem;
-  border-radius: 8px;
-  background: #faf8f3;
+  border: 2px solid var(--zwart);
+  background: var(--wit);
 }
-.ranglijst li:first-child { background: #fff4c2; font-weight: 700; }
+.ranglijst li:first-child {
+  background: var(--rood);
+  color: var(--wit);
+  font-weight: 700;
+  box-shadow: 4px 4px 0 var(--zwart);
+}
 .ranglijst .plaats { font-weight: 700; text-align: center; }
-.ranglijst img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
+.ranglijst img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; background: var(--wit); }
 
 /* Pop-up */
 dialog {
   width: min(100% - 2rem, 30rem);
-  border: none;
-  border-radius: 12px;
+  border: 3px solid var(--zwart);
+  border-radius: 0;
   padding: clamp(1.25rem, 4vw, 2rem);
-  box-shadow: 0 10px 40px rgb(0 0 0 / 0.25);
-  color: #222;
+  box-shadow: 10px 10px 0 var(--zwart);
+  color: var(--tekst);
 }
-dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+dialog::backdrop { background: rgb(0 0 0 / 0.55); }
 dialog h2 { margin-bottom: 0.5rem; }
 dialog form { max-width: none; }
 dialog p { margin: 0; }
-dialog input[type=email] {
-  font: inherit;
-  font-size: 16px;
-  padding: 0.6rem 0.75rem;
-  min-height: 44px;
-  border-radius: 8px;
-  border: 1px solid #bbb;
-}
-dialog input[type=email]:focus-visible { outline: 3px solid #f2c200; outline-offset: 2px; }
-.klein { font-size: 0.875rem; color: #555; }
-.klein a { color: #2f6b3a; }
+.klein { font-size: 0.875rem; color: var(--grijs); }
+.klein a { color: var(--rood); }
 .melding { font-size: 0.95rem; }
-.melding.fout { color: #b3261e; }
-.melding.gelukt { color: #2f6b3a; font-weight: 600; }
+.melding.fout { color: var(--rood); font-weight: 600; }
+.melding.gelukt { color: var(--zwart); font-weight: 700; }
 .link-knop {
   background: none;
-  color: #2f6b3a;
+  color: var(--rood);
+  border: none;
+  box-shadow: none;
   text-decoration: underline;
-  font-weight: 600;
+  font-weight: 700;
 }
+.link-knop:hover:not(:disabled) { background: none; color: var(--rood-donker); }
+.link-knop:active:not(:disabled) { transform: none; }
 
 @media (max-width: 480px) {
-  .duel { gap: 0.5rem; }
+  .duel { gap: 0.75rem; }
+  .vlag-knop { padding: 0.5rem; box-shadow: 4px 4px 0 var(--zwart); }
   .ranglijst li { grid-template-columns: 3.5rem 3.5rem minmax(0, 1fr); }
+  .game { box-shadow: 6px 6px 0 var(--zwart); }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
