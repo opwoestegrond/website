@@ -63,6 +63,12 @@ h2 { font-size: 16px; letter-spacing: 1px; }
 .info { color: var(--grijs); margin: 0 0 0.5rem; }
 
 form { display: grid; gap: 0.75rem; max-width: 26rem; }
+
+/* Startscherm: gecentreerd, met iets meer regelafstand */
+#start-scherm { text-align: center; }
+#start-scherm .logo { margin-inline: auto; }
+#start-scherm p { line-height: 1.6; }
+#start-scherm form { margin-inline: auto; }
 label { font-weight: 600; }
 
 select, button, input[type=email] {
