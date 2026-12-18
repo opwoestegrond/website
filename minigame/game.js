@@ -91,7 +91,8 @@ function toonDuel() {
     const knop = keuzeKnoppen[i];
     knop.querySelector("img").src = vlag.afbeelding;
     knop.querySelector("span").textContent = vlag.naam;
-    knop.setAttribute("aria-label", `Kies ${vlag.naam}`);
+    knop.setAttribute("aria-label",
+      toonNamen.checked ? `Kies ${vlag.naam}` : `Kies de ${i === 0 ? "linker" : "rechter"}vlag`);
   });
 }
 
@@ -109,6 +110,25 @@ function kies(i) {
 }
 
 keuzeKnoppen.forEach((knop, i) => knop.addEventListener("click", () => kies(i)));
+
+// Vinkje: gemeentenamen tonen of verbergen tijdens het spelen.
+// De keuze wordt onthouden in de browser van de speler.
+const toonNamen = $("toon-namen");
+const NAMEN_SLEUTEL = "minigame-toon-namen";
+try {
+  const bewaard = localStorage.getItem(NAMEN_SLEUTEL);
+  if (bewaard !== null) toonNamen.checked = bewaard === "ja";
+} catch (e) { /* geen opslag beschikbaar: standaard aan */ }
+
+function pasNamenToe() {
+  document.querySelector(".duel").classList.toggle("zonder-namen", !toonNamen.checked);
+  if (spel && spel.duels && spel.duelNr < spel.duels.length) toonDuel();
+}
+toonNamen.addEventListener("change", () => {
+  try { localStorage.setItem(NAMEN_SLEUTEL, toonNamen.checked ? "ja" : "nee"); } catch (e) {}
+  pasNamenToe();
+});
+pasNamenToe();
 
 // Pijltjestoetsen: links = linkervlag, rechts = rechtervlag
 document.addEventListener("keydown", (e) => {
