@@ -193,8 +193,8 @@ $("opnieuw-knop").addEventListener("click", () => {
 // ---------- Pop-up: aanmelden voor de nieuwsbrief ----------
 // Vul hier de link van het Mailchimp-aanmeldformulier in
 // (Mailchimp > Audience > Signup forms > Embedded forms, de "action" van het formulier).
-// Zolang deze leeg is, wordt er niets naar Mailchimp gestuurd.
-const MAILCHIMP_URL = "";
+// Is deze leeg, dan wordt er niets naar Mailchimp gestuurd.
+const MAILCHIMP_URL = "https://woestegrond.us22.list-manage.com/subscribe/post?u=bd931063b0ac359eaaa91d04a&id=91f3229433&f_id=009fe7e1f0";
 
 const popup = $("aanmeld-popup");
 const emailVeld = $("email");
