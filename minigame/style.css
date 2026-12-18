@@ -1,3 +1,10 @@
+/* Koppenletter van Woeste Grond: FFF Forward (pixelfont) */
+@font-face {
+  font-family: "FFF Forward";
+  src: url("fonts/fff-forward.woff2") format("woff2");
+  font-display: swap;
+}
+
 *, *::before, *::after { box-sizing: border-box; min-width: 0; }
 
 body {
@@ -18,7 +25,17 @@ body {
   box-shadow: 0 4px 20px rgb(0 0 0 / 0.08);
 }
 
-h1, h2 { margin-top: 0; }
+h1, h2 {
+  margin-top: 0;
+  font-family: "FFF Forward", system-ui, sans-serif;
+  font-weight: normal;
+  line-height: 1.5;
+  /* Pixelfont: scherp houden */
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+}
+h1 { font-size: clamp(18px, 4.5vw, 24px); }
+h2 { font-size: clamp(14px, 3.5vw, 16px); }
 .info { color: #666; margin: 0 0 0.5rem; }
 
 form { display: grid; gap: 0.75rem; max-width: 26rem; }
