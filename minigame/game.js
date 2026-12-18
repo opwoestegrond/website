@@ -194,8 +194,10 @@ function wissel(id) {
 }
 
 // In een iframe: laat de pagina eromheen naar de bovenkant van de game scrollen.
+// Los (niet ingesloten): scroll zelf naar boven.
 function naarBoven() {
   if (window.self !== window.top) window.parent.postMessage({ type: "mooistevlag-boven" }, "*");
+  else window.scrollTo(0, 0);
 }
 
 $("gemeente-form").addEventListener("submit", (e) => {
