@@ -59,7 +59,10 @@ function startSpel(gemeente) {
 }
 
 function nieuweRonde(deelnemers) {
-  if (deelnemers.length === 1) return toonUitslag(deelnemers[0]);
+  if (deelnemers.length === 1) {
+    toonUitslag(deelnemers[0]);
+    return toonPopup();
+  }
 
   spel.ronde++;
   const geschud = schud(deelnemers);
@@ -166,7 +169,7 @@ function toonUitslag(winnaar) {
 
   $("uitslag-gemeente").textContent =
     spel.gemeente === NIET_BRABANT ? "Je woont niet in Brabant." : `Gemeente: ${spel.gemeente}`;
-  wissel("uitslag-scherm");
+  // Het uitslagscherm wordt pas getoond als de pop-up dicht is.
 }
 
 // ---------- Schermen ----------
@@ -186,3 +189,87 @@ $("opnieuw-knop").addEventListener("click", () => {
   startKnop.disabled = true;
   wissel("start-scherm");
 });
+
+// ---------- Pop-up: aanmelden voor de nieuwsbrief ----------
+// Vul hier de link van het Mailchimp-aanmeldformulier in
+// (Mailchimp > Audience > Signup forms > Embedded forms, de "action" van het formulier).
+// Zolang deze leeg is, wordt er niets naar Mailchimp gestuurd.
+const MAILCHIMP_URL = "";
+
+const popup = $("aanmeld-popup");
+const emailVeld = $("email");
+const melding = $("aanmeld-melding");
+const aanmeldKnop = $("aanmeld-knop");
+
+function toonPopup() {
+  melding.hidden = true;
+  emailVeld.value = "";
+  aanmeldKnop.disabled = false;
+  if (typeof popup.showModal === "function") popup.showModal();
+  else naarOverzicht();
+}
+
+function naarOverzicht() {
+  if (popup.open) popup.close();
+  wissel("uitslag-scherm");
+}
+
+function toonMelding(tekst, soort) {
+  melding.textContent = tekst;
+  melding.className = `melding ${soort}`;
+  melding.hidden = false;
+}
+
+// Mailchimp accepteert aanmeldingen vanaf een andere website via JSONP.
+function meldAanBijMailchimp(email) {
+  return new Promise((resolve, reject) => {
+    const naam = `mc_${Date.now()}`;
+    // Mailchimp-code bevat vaak "&amp;" in plaats van "&": dat zetten we recht.
+    const url = new URL(MAILCHIMP_URL.replaceAll("&amp;", "&").replace("/post?", "/post-json?"));
+    url.searchParams.set("EMAIL", email);
+    url.searchParams.set("c", naam);
+    const script = document.createElement("script");
+    const klaar = () => { delete window[naam]; script.remove(); clearTimeout(timer); };
+    const timer = setTimeout(() => { klaar(); reject(new Error("timeout")); }, 10000);
+    window[naam] = (antwoord) => { klaar(); resolve(antwoord); };
+    script.onerror = () => { klaar(); reject(new Error("netwerk")); };
+    script.src = url.toString();
+    document.body.append(script);
+  });
+}
+
+$("aanmeld-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const email = emailVeld.value.trim();
+  if (!emailVeld.checkValidity() || !email) {
+    toonMelding("Vul een geldig mailadres in, of kies Overslaan.", "fout");
+    emailVeld.focus();
+    return;
+  }
+  if (!MAILCHIMP_URL) {
+    console.warn("MAILCHIMP_URL is nog niet ingevuld: het mailadres is niet verstuurd.");
+    return naarOverzicht();
+  }
+  aanmeldKnop.disabled = true;
+  toonMelding("Even geduld…", "");
+  try {
+    const antwoord = await meldAanBijMailchimp(email);
+    const alIngeschreven = /already subscribed|al ingeschreven/i.test(antwoord.msg || "");
+    if (antwoord.result === "success" || alIngeschreven) {
+      toonMelding(alIngeschreven
+        ? "Je staat al op onze lijst. We houden je op de hoogte!"
+        : "Gelukt! Je krijgt een mail om je aanmelding te bevestigen.", "gelukt");
+      setTimeout(naarOverzicht, 2500);
+    } else {
+      toonMelding("Dat lukte niet. Controleer je mailadres, of kies Overslaan.", "fout");
+      aanmeldKnop.disabled = false;
+    }
+  } catch {
+    toonMelding("Er ging iets mis met de verbinding. Probeer het nog eens, of kies Overslaan.", "fout");
+    aanmeldKnop.disabled = false;
+  }
+});
+
+$("overslaan-knop").addEventListener("click", naarOverzicht);
+// Escape sluit de pop-up ook: dan gaat de speler naar het overzicht.
+popup.addEventListener("cancel", (e) => { e.preventDefault(); naarOverzicht(); });

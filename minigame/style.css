@@ -96,6 +96,40 @@ button:focus-visible, select:focus-visible { outline: 3px solid #f2c200; outline
 .ranglijst .plaats { font-weight: 700; text-align: center; }
 .ranglijst img { width: 100%; aspect-ratio: 3 / 2; object-fit: contain; }
 
+/* Pop-up */
+dialog {
+  width: min(100% - 2rem, 30rem);
+  border: none;
+  border-radius: 12px;
+  padding: clamp(1.25rem, 4vw, 2rem);
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.25);
+  color: #222;
+}
+dialog::backdrop { background: rgb(0 0 0 / 0.45); }
+dialog h2 { margin-bottom: 0.5rem; }
+dialog form { max-width: none; }
+dialog p { margin: 0; }
+dialog input[type=email] {
+  font: inherit;
+  font-size: 16px;
+  padding: 0.6rem 0.75rem;
+  min-height: 44px;
+  border-radius: 8px;
+  border: 1px solid #bbb;
+}
+dialog input[type=email]:focus-visible { outline: 3px solid #f2c200; outline-offset: 2px; }
+.klein { font-size: 0.875rem; color: #555; }
+.klein a { color: #2f6b3a; }
+.melding { font-size: 0.95rem; }
+.melding.fout { color: #b3261e; }
+.melding.gelukt { color: #2f6b3a; font-weight: 600; }
+.link-knop {
+  background: none;
+  color: #2f6b3a;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
 @media (max-width: 480px) {
   .duel { gap: 0.5rem; }
   .ranglijst li { grid-template-columns: 3.5rem 3.5rem minmax(0, 1fr); }
